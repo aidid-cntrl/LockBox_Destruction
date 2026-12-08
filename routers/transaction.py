@@ -13,10 +13,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from oauth2 import get_current_user
 
+from redis_fastapi import rate_limit
 
 router = APIRouter(prefix='/transaction',tags=['Transaction'])
 
-@router.post("/send_money")
+@router.post("/send_money", dependencies=[
+    Depends(rate_limit("2/minute", scope="transaction:burst")),
+    Depends(rate_limit("100/hour", scope="transaction:sustained"))],)
+
 async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(get_db),
                     sendee_account:Users = Depends(get_current_user), idempotency_key:str = Header()):
         

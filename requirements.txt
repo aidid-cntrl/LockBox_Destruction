@@ -10,3 +10,5 @@ fastapi
 pyjwt
 pwdlib[argon2]
 python-multipart
+fastapi-redis-sdk
+celery[redis]

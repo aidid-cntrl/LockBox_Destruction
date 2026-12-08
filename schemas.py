@@ -70,4 +70,4 @@ class login(BaseModel):
     email: EmailStr
     password: str = Field(
         pattern=r"^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$",
-        description="Password must contain minimum 8 charecters including one uppcase, one lowercase, one digit, one special charecter")
+        description="Password must contain minimum 8 charecters including one uppcase, one lowercase, one digit, one special charecter")     
