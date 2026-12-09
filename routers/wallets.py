@@ -29,9 +29,8 @@ async def add_money(data:incoming_wallet_request, db:AsyncSession = Depends(get_
                 wallets_account = await db.scalar(update(Wallets)
                                     .where(Wallets.account_id==account.id)
                                     .values(balance=Wallets.balance+data.payment).returning(Wallets))
-                await db.commit()
-
-                new_deposit = Transfers(account_id=None, transfer_account_id=data.id, payment=data.payment,idempotency_key=idempotency_key, success=True)
+                
+                new_deposit = Transfers(account_id=None, transfer_account_id=account.id, payment=data.payment,idempotency_key=idempotency_key, success=True)
                 db.add(new_deposit)
                 await db.commit()
                 await db.refresh(new_deposit)

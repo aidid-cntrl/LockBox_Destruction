@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError 
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError 
 from db import get_db
 from models import Users, Wallets
 from schemas import incoming_account_request
@@ -26,17 +26,20 @@ async def create_account(data: incoming_account_request, db:AsyncSession = Depen
         try:
             hashed_password = get_password_hash(data.password)
 
-            new_account=Users(id= data.id, email= data.email, password= hashed_password)
-            
-            db.add(new_account)
-            await db.commit()
-            await db.refresh(new_account)
+            new_account=Users(email= data.email, password= hashed_password)
 
             wallets_account = Wallets(account_id=data.id, balance=0)
 
             db.add(wallets_account)
+            db.add(new_account)
             await db.commit()
+            await db.refresh(new_account)
             await db.refresh(wallets_account)
+
+        except IntegrityError:
+                    await db.rollback()
+
+                    raise HTTPException(status_code=500, detail="Email already taken")
 
         except SQLAlchemyError:
             await db.rollback()

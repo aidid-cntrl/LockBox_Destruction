@@ -12,17 +12,20 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from models import ReconciliationIssue, Transfers, Wallets
 from routers import wallets
 
+from dotenv import load_dotenv
+load_dotenv()
+
 celery_app = Celery("lockbox", broker="redis://localhost:6379/1",
                       backend="redis://localhost:6379/2")
 
 database_url = os.getenv('database_url')
 
 if database_url is None:
-    raise HTTPException(status_code=404,detail="db not found")
+    raise RuntimeError("db not found")
 else:
     print("db found")
 
-engine = create_async_engine(database_url, echo = True)
+engine = create_async_engine(database_url, echo = False)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
@@ -51,11 +54,11 @@ def cash_calculation():
                 incoming = sum(await db.scalars(select(Transfers.payment).where(Transfers.transfer_account_id == i)))
                 outgoing = sum(await db.scalars(select(Transfers.payment).where(Transfers.account_id == i)))
                 
-                if incoming - outgoing != Wallets.balance:
+                if incoming - outgoing != wallets_account.balance: # type: ignore
                     new_issue = ReconciliationIssue(account_id=i, balance=wallets_account.balance, expected=(incoming - outgoing), difference=wallets_account.balance - (incoming - outgoing)) # type: ignore
                     db.add(new_issue)
-                    await db.commit()
-                    await db.refresh(new_issue)
+
+            await db.commit()
 
     return asyncio.run(work())
     

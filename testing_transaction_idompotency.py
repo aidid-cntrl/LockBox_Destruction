@@ -38,7 +38,7 @@ async def main():
         idempotency_key_1 = str(uuid.uuid4())
         idempotency_key_2 = str(uuid.uuid4())
 
-        for i in range(1,6):
+        for i in range(1,10):
 
             data_1 = {"transfer_account_id":2, "transfer_account_email":f"Example{2}$@gmail.com", "payment":100}
             data_2 = {"transfer_account_id":1, "transfer_account_email":f"Example{1}$@gmail.com", "payment":100}

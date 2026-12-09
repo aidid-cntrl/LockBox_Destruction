@@ -25,6 +25,14 @@ class outgoing_creating_account_request(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class outgoing_account_request(BaseModel):
+
+    id: int
+    email: EmailStr
+    created_at: datetime.datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
 
 #Wallet's schemas
 
@@ -70,4 +78,4 @@ class login(BaseModel):
     email: EmailStr
     password: str = Field(
         pattern=r"^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$",
-        description="Password must contain minimum 8 charecters including one uppcase, one lowercase, one digit, one special charecter")     
+        description="Password must contain minimum 8 charecters including one uppcase, one lowercase, one digit, one special charecter") 

@@ -18,8 +18,8 @@ from redis_fastapi import rate_limit
 router = APIRouter(prefix='/transaction',tags=['Transaction'])
 
 @router.post("/send_money", dependencies=[
-    Depends(rate_limit("2/minute", scope="transaction:burst")),
-    Depends(rate_limit("100/hour", scope="transaction:sustained"))],)
+    Depends(rate_limit("2000/minute", scope="transaction:burst")),
+    Depends(rate_limit("10000/hour", scope="transaction:sustained"))],)
 
 async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(get_db),
                     sendee_account:Users = Depends(get_current_user), idempotency_key:str = Header()):
@@ -42,13 +42,13 @@ async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(g
                    raise HTTPException(status_code=404, detail="Receiver's account doesn't exist.")
 
                 elif receiver_account.id == sendee_account.id:
-                    raise HTTPException(status_code=404, detail="Receiver's account can't be same as your account")
+                    raise HTTPException(status_code=400, detail="Receiver's account can't be same as your account")
 
                 else:
                     sendee_wallet_account = await db.scalar(select(Wallets).where(Wallets.account_id==sendee_account.id))
             
                     if sendee_wallet_account.balance < data.payment: # type: ignore
-                       raise HTTPException(status_code=404, detail="Your account doesn't have enough money.")
+                       raise HTTPException(status_code=400, detail="Your account doesn't have enough money.")
 
                     if sendee_account.id<receiver_account.id:
                             smaller_id = sendee_account.id
@@ -59,9 +59,9 @@ async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(g
 
                     if smaller_id == sendee_account.id:
                         sendee_wallet_account = await db.scalar(update(Wallets).
-                                                                where(Wallets.account_id==sendee_account.id).
+                                                                where((Wallets.account_id==sendee_account.id) & (Wallets.balance>=data.payment)).
                                                                 values(balance = Wallets.balance-data.payment).returning(Wallets))
-                        
+
                         receiver_wallet_account = await db.scalar(update(Wallets).
                                                                 where(Wallets.account_id==receiver_account.id).
                                                                 values(balance = Wallets.balance+data.payment).returning(Wallets))
@@ -72,8 +72,12 @@ async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(g
                                                     values(balance = Wallets.balance+data.payment).returning(Wallets))
 
                         sendee_wallet_account = await db.scalar(update(Wallets).
-                                                        where(Wallets.account_id==sendee_account.id).
+                                                        where((Wallets.account_id==sendee_account.id)&(Wallets.balance>=data.payment)).
                                                         values(balance = Wallets.balance-data.payment).returning(Wallets))
+                        
+                    if sendee_wallet_account is None:
+                                               await db.rollback()
+                                               raise HTTPException(status_code=400, detail="Your account doesn't have enough money.")
 
                     new_transaction = Transfers(account_id=sendee_account.id, transfer_account_id=data.transfer_account_id, payment=data.payment,idempotency_key=idempotency_key, success=True)
                     db.add(new_transaction)
@@ -87,9 +91,9 @@ async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(g
             key_sisuation = await db.scalar(select(Transfers).where(Transfers.idempotency_key==idempotency_key))
 
             if key_sisuation is None:
-                 raise HTTPException(status_code=404, detail="Couldn't send mone")
+                raise HTTPException(status_code=404, detail="Couldn't send mone")
 
-            return {f"Successfully sent money previously, id:{key_sisuation.account_id}, sent to:{key_sisuation.transfer_account_id}, ammount:{key_sisuation.payment}"}  # type: ignore
+            return {f"Successfully sent money previously 2, id:{key_sisuation.account_id}, sent to:{key_sisuation.transfer_account_id}, ammount:{key_sisuation.payment}"}  # type: ignore
         
         except SQLAlchemyError:
             await db.rollback()
