@@ -16,7 +16,7 @@ if database_url is None:
 else:
     print("db found")
 
-engine = create_async_engine(database_url, echo = True)
+engine = create_async_engine(database_url, echo = False)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

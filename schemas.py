@@ -11,7 +11,6 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 class incoming_account_request(BaseModel):
 
     model_config = ConfigDict(regex_engine="python-re")
-    id: int
     password: str = Field(
         pattern=r"^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$",
         description="Password must contain minimum 8 charecters including one uppcase, one lowercase, one digit, one special charecter")
@@ -38,16 +37,10 @@ class outgoing_account_request(BaseModel):
 
 class incoming_wallet_request(BaseModel):
     model_config = ConfigDict(regex_engine="python-re")
-    id: int
-    email:EmailStr
-    password: str = Field(
-        pattern=r"^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$",
-        description="Password must contain minimum 8 charecters including one uppcase, one lowercase, one digit, one special charecter")
     payment: Optional [Decimal] = Field(gt=0, decimal_places=2)
 
 class outgoing_wallet_request(BaseModel):
-    
-    id: int
+
     balance: Decimal
 
     model_config = ConfigDict(from_attributes=True)
@@ -66,7 +59,7 @@ class incoming_transfer_request (BaseModel):
 class outgoing_transfer_request(BaseModel):
         id: int
         transfer_account_id: int
-        metric: str = Field(min_length=2)
+        metric: str = Field(min_length=1)
         payment: Decimal = Field(gt=0)
         success: bool
 

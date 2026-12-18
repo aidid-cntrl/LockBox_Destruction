@@ -15,10 +15,13 @@ from routers import wallets
 from dotenv import load_dotenv
 load_dotenv()
 
-celery_app = Celery("lockbox", broker="redis://localhost:6379/1",
-                      backend="redis://localhost:6379/2")
+broker_url = os.getenv("broker_url")
+backend_url = os.getenv("backend_url")
 
-database_url = os.getenv('database_url')
+celery_app = Celery("lockbox", broker=broker_url,
+                      backend=backend_url)
+
+database_url = os.getenv("database_url")
 
 if database_url is None:
     raise RuntimeError("db not found")

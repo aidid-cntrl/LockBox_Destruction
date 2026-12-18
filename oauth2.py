@@ -37,7 +37,7 @@ async def authenticate_user(db,data):
 
     else:
         if verify_password(data.password, user.password) is False:
-          raise HTTPException(status_code=404, detail="Password does not match")
+          raise HTTPException(status_code=401, detail="Password does not match")
        
         else:
            return user 
@@ -60,6 +60,9 @@ async def create_token(data:dict, expire_time):
 async def get_current_user(token:str = Depends(oauth2_scheme),db:AsyncSession = Depends(get_db)):
 
    try:
+      if not token:
+         raise HTTPException(status_code=404, detail="No token found")
+         
       data = jwt.decode(token,SECRET_KEY, algorithms=[ALGORITHM]) # type: ignore
 
       user = await get_user(db,data['sub'])

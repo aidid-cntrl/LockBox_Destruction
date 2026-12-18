@@ -22,6 +22,8 @@ async def login_endpoint(client,data):
 
     token = await client.post(login_url, json=data)
 
+    print(token.json())
+
     return token.json()
 
 async def main():
@@ -35,21 +37,16 @@ async def main():
 
         tasks =[]
 
-        idempotency_key_1 = str(uuid.uuid4())
-        idempotency_key_2 = str(uuid.uuid4())
+        for i in range(1,12):
 
-        for i in range(1,10):
+            idempotency_key_1 = str(uuid.uuid4())
+            idempotency_key_2 = str(uuid.uuid4())
 
-            data_1 = {"transfer_account_id":2, "transfer_account_email":f"Example{2}$@gmail.com", "payment":100}
-            data_2 = {"transfer_account_id":1, "transfer_account_email":f"Example{1}$@gmail.com", "payment":100}
+            data_1 = {"transfer_account_id":10, "transfer_account_email":f"Example{2}$@gmail.com", "payment":100}
+            data_2 = {"transfer_account_id":2, "transfer_account_email":f"Example{1}$@gmail.com", "payment":100}
 
-            print(idempotency_key_1)
-            print(idempotency_key_2)
-
-            headers_1 = {"Authorization": f"Bearer {token_1}",
-                         "Idempotency-key":f"{idempotency_key_1}"}
-            headers_2 = {"Authorization": f"Bearer {token_2}",
-                         "Idempotency-key":f"{idempotency_key_2}"}
+            headers_1 = {"Authorization": f"Bearer {token_1}", "Idempotency-key":idempotency_key_1}
+            headers_2 = {"Authorization": f"Bearer {token_2}", "Idempotency-key":idempotency_key_2}
 
             data_recived_1 = transaction_endpoint(client, data_1, headers_1)
             data_recived_2 = transaction_endpoint(client, data_2, headers_2)
@@ -68,9 +65,3 @@ async def main():
         print(f"Total success:{success}")
 
 asyncio.run(main())
-
-
-
-
-
-            

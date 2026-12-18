@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from db import get_db
 from models import Transfers, Users, Wallets
-from schemas import incoming_transfer_request
+from schemas import incoming_transfer_request, outgoing_transfer_request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from oauth2 import get_current_user
@@ -30,7 +30,9 @@ async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(g
             key_sisuation = await db.scalar(select(Transfers).where(Transfers.idempotency_key==idempotency_key))
 
             if key_sisuation:
-                return {f"Successfully sent money previously, id:{key_sisuation.account_id}, sent to:{key_sisuation.transfer_account_id}, ammount:{key_sisuation.payment}"} # type: ignore
+                
+                return {"message":"successfully sent money",
+                        "transaction": outgoing_transfer_request.model_validate(key_sisuation)} # type: ignore
 
             else:
                 receiver_account = await db.scalar(select(Users).where((Users.id==data.transfer_account_id)&(Users.email==data.transfer_account_email)))
@@ -84,7 +86,10 @@ async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(g
                     await db.commit()
                     await db.refresh(new_transaction)
 
-                return {f"Successfully sent money, id:{sendee_wallet_account.account_id}, sent to:{receiver_wallet_account.account_id}, ammount:{data.payment}"} # type: ignore
+                    print(new_transaction)
+
+                    return {"message":"successfully sent money",
+                                        "transaction": outgoing_transfer_request.model_validate(new_transaction)}
 
         except IntegrityError:
             await db.rollback()
@@ -93,7 +98,8 @@ async def send_money(data:incoming_transfer_request, db:AsyncSession = Depends(g
             if key_sisuation is None:
                 raise HTTPException(status_code=404, detail="Couldn't send mone")
 
-            return {f"Successfully sent money previously 2, id:{key_sisuation.account_id}, sent to:{key_sisuation.transfer_account_id}, ammount:{key_sisuation.payment}"}  # type: ignore
+            return {"message":"successfully sent money",
+                                    "transaction": outgoing_transfer_request.model_validate(key_sisuation)} # type: ignore
         
         except SQLAlchemyError:
             await db.rollback()
